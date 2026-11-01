@@ -23,7 +23,13 @@ hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ action = "toggle" 
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.window.float())
 hl.bind(mainMod .. " + W", hl.dsp.group.toggle())
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("dms ipc call window-rules toggle"))
-hl.bind(mainMod .. " + SHIFT + period", hl.dsp.exec_cmd("pkill -USR2 -x handy"))
+-- === Hex dictation ===
+-- `hex dictation toggle` works with Hex's Hold setting: it starts, the next press stops.
+-- (`paste_with_shift` stays off: Ctrl+V must reach GTK/Electron apps; alacritty accepts it too.)
+hl.bind(mainMod .. " + SHIFT + period", hl.dsp.exec_cmd("hex dictation toggle"))
+-- Re-paste the last transcript. Names come from `hyprctl globalshortcuts`; Hyprland's
+-- GlobalShortcuts portal registers them but never assigns a key, so bind one here.
+hl.bind(mainMod .. " + SHIFT + v", hl.dsp.global("anomaly.hex:paste-last-CTRL-ALT-v"))
 
 -- === Screenshots ===
 -- Region screenshot -> save to ~/Pictures/Screenshots
