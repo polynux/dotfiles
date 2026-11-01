@@ -1,0 +1,49 @@
+[general]
+import = [
+  # "~/.config/alacritty/dank-theme.toml"
+    "~/.config/alacritty/themes/noctalia.toml",
+]
+
+[window]
+decorations = "None"
+padding = { x = 12, y = 12 }
+opacity = 1.0
+
+[font]
+normal = { family = "CaskaydiaCove Nerd Font Mono", style = "Regular" }
+size = 14.0
+
+[scrolling]
+history = 5000
+
+[cursor]
+style = { shape = "Block", blinking = "On" }
+blink_interval = 500
+unfocused_hollow = true
+
+[mouse]
+hide_when_typing = true
+
+[selection]
+save_to_clipboard = false
+
+[bell]
+duration = 0
+
+[env]
+TERM = "xterm-256color"
+
+[keyboard]
+bindings = [
+  { key = "C",       mods = "Control|Shift", action = "Copy"  },
+  { key = "V",       mods = "Control|Shift", action = "Paste" },
+  { key = "V",       mods = "Control",       action = "Paste" },
+  # Keeps Neovim's CTRL-V (blockwise visual) reachable: sends a literal ^V, which
+  # Vim/Neovim read as CTRL-V, so Hex's Ctrl+V paste does not steal it.
+  { key = "Q",       mods = "Control",       chars = "\u0016" },
+  { key = "N",       mods = "Control|Shift", action = "SpawnNewInstance" },
+  { key = "Equals",  mods = "Control|Shift", action = "IncreaseFontSize" },
+  { key = "Minus",   mods = "Control",       action = "DecreaseFontSize" },
+  { key = "Key0",    mods = "Control",       action = "ResetFontSize"    },
+  { key = "Enter",   mods = "Shift",         chars = "\n" },
+]
