@@ -13,13 +13,13 @@ Applies to every project. When you launch a T3 thread, delegate a task, or start
 | `gpt-6-luna` | `codex` | Codex limit under 80% | Best quality in the 2026-10-16 benchmark, and fast. Multi-file work, debugging, judging, verification. |
 | `claude-haiku-5-5` | `claudeAgent` | Claude session under 70% **and** week under 80% | Fastest, clean minimal diffs. Well-scoped tasks, checks, verification. It shares the Claude subscription with you (the orchestrator), so the gate also protects your own budget. |
 
-**Tier 2, no gate.** Use when both Tier 1 accounts are over their gate, or to spread load.
+**Tier 2, no gate.** Use when both Tier 1 accounts are over their gate, or to spread load. Prefer them in this order.
 
 | Model | Provider instance | Use for |
 |---|---|---|
-| `opencode-go/deepseek-v4.1-flash` (DeepSeek V4.1 Flash 1017) | `acpRegistry_omp` (OMP harness) | Correct and quick (40/40 tests, about Haiku's quality). Small-to-medium coding tasks. |
+| `gemini-4-neon-medium` (Gemini 4 Neon Medium) | `antigravity` | First Tier 2 pick. General coding and verification. Best Tier 2 quality in the 2026-11-23 benchmark: 8.92 vs DeepSeek's 8.47 (3 runs each, 3 blind judges, 120/120 hidden tests), consistent across runs, about 15% slower than DeepSeek. |
+| `opencode-go/deepseek-v4.1-flash` (DeepSeek V4.1 Flash 1017) | `acpRegistry_omp` (OMP harness) | Correct and quick (about Haiku's quality). Small-to-medium coding tasks. Weak spot: strict or uneven edge-case handling (it sometimes rejects valid input), so ask for tests of the edge cases. |
 | `opencode-go/muse-spark-1.3-contributor` | `acpRegistry_omp` (OMP harness) | Autonomous multi-file work, browser and UI work, CLI-heavy agent work. Weak spots: over-engineers small diffs and creeps in scope, so the brief must say "minimal diff, no new abstractions". |
-| `gemini-4-neon-medium` (Gemini 4 Neon Medium) | `antigravity` | General coding and verification. Added 2026-11-23, not benchmarked yet. |
 
 Run the two opencode-go models through the OMP harness (`acpRegistry_omp`), not the `opencode` provider instance (user decision, 2026-11-23).
 
