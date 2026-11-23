@@ -17,8 +17,11 @@ Applies to every project. When you launch a T3 thread, delegate a task, or start
 
 | Model | Provider instance | Use for |
 |---|---|---|
-| `opencode-go/deepseek-v4.1-flash` | `opencode` | Correct and quick (40/40 tests, about Haiku's quality). Small-to-medium coding tasks. |
-| `opencode-go/muse-spark-1.3-contributor` | `opencode` | Autonomous multi-file work, browser and UI work, CLI-heavy agent work. Weak spots: over-engineers small diffs and creeps in scope, so the brief must say "minimal diff, no new abstractions". |
+| `opencode-go/deepseek-v4.1-flash` (DeepSeek V4.1 Flash 1017) | `acpRegistry_omp` (OMP harness) | Correct and quick (40/40 tests, about Haiku's quality). Small-to-medium coding tasks. |
+| `opencode-go/muse-spark-1.3-contributor` | `acpRegistry_omp` (OMP harness) | Autonomous multi-file work, browser and UI work, CLI-heavy agent work. Weak spots: over-engineers small diffs and creeps in scope, so the brief must say "minimal diff, no new abstractions". |
+| `gemini-4-neon-medium` (Gemini 4 Neon Medium) | `antigravity` | General coding and verification. Added 2026-11-23, not benchmarked yet. |
+
+Run the two opencode-go models through the OMP harness (`acpRegistry_omp`), not the `opencode` provider instance (user decision, 2026-11-23).
 
 ### Checking limits
 
@@ -34,14 +37,16 @@ When a gate blocks a Tier 1 model, say so in one line ("Claude week at 85%, usin
 Set it explicitly in `modelSelection.options` (user decision, 2026-10-30):
 
 - `claude-haiku-5-5`: `{"effort":"high"}` by default, `{"effort":"xhigh"}` for multi-step, debugging or investigation work.
-- `opencode-go/muse-spark-1.3-contributor`: `{"variant":"xhigh"}`.
+- `opencode-go/muse-spark-1.3-contributor` (OMP): `{"thinking":"xhigh"}`.
+- `opencode-go/deepseek-v4.1-flash` (OMP): `{"thinking":"high"}`.
+- `gemini-4-neon-medium`: no options; the effort level is part of the model ID.
 
 ### Rules
 
 - **Verification** uses a different model than the one that did the work.
-- **Use only the four models above** unless the user asks. In particular `opencode-go/mimo-v2.6-flash` (user decision, 2026-10-15) and `glm-5.3-flash` (slowest in the benchmark, and it stalled on opencode-go) stay out.
+- **Use only the five models above** unless the user asks. In particular `opencode-go/mimo-v2.6-flash` (user decision, 2026-10-15) and `glm-5.3-flash` (slowest in the benchmark, and it stalled on opencode-go) stay out.
 - **Larger Claude models (Opus, Sonnet, …)** are for the orchestrator's own review and judgement, not for execution threads, unless the user says otherwise.
-- **Every opencode brief must include:** "Run commands in the foreground with long timeouts; never end your turn waiting for a background notification." Otherwise these agents background slow commands and end their turn "waiting to be resumed", and T3 never resumes them. If a run ends that way anyway, nudge it with `t3_thread_send`.
+- **Every Tier 2 brief (OMP or Antigravity) must include:** "Run commands in the foreground with long timeouts; never end your turn waiting for a background notification." Otherwise these agents background slow commands and end their turn "waiting to be resumed", and T3 never resumes them. If a run ends that way anyway, nudge it with `t3_thread_send`.
 - **If a provider's limits run out mid-task:** move to the next model in tier order, and tell the user.
 - **Parallel tasks:** give each its own git worktree, and distinct ports if they run dev servers.
 - **After launching a thread:** wait for it (`t3_thread_wait`, looping on timeout), then review its result before replying to the user.
