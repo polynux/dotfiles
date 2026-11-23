@@ -43,10 +43,20 @@ Set it explicitly in `modelSelection.options` (user decision, 2026-10-30):
 
 ### Rules
 
-- **Verification** uses a different model than the one that did the work.
+- **Verification** uses a different model than the one that did the work. For code changes, that verification is the council review below.
 - **Use only the five models above** unless the user asks. In particular `opencode-go/mimo-v2.6-flash` (user decision, 2026-10-15) and `glm-5.3-flash` (slowest in the benchmark, and it stalled on opencode-go) stay out.
 - **Larger Claude models (Opus, Sonnet, …)** are for the orchestrator's own review and judgement, not for execution threads, unless the user says otherwise.
 - **Every Tier 2 brief (OMP or Antigravity) must include:** "Run commands in the foreground with long timeouts; never end your turn waiting for a background notification." Otherwise these agents background slow commands and end their turn "waiting to be resumed", and T3 never resumes them. If a run ends that way anyway, nudge it with `t3_thread_send`.
 - **If a provider's limits run out mid-task:** move to the next model in tier order, and tell the user.
 - **Parallel tasks:** give each its own git worktree, and distinct ports if they run dev servers.
 - **After launching a thread:** wait for it (`t3_thread_wait`, looping on timeout), then review its result before replying to the user.
+
+### Council review for code changes
+
+User decision, 2026-11-23. Every code change gets a council review before it's merged or pushed. This covers delegated work and the orchestrator's own edits.
+
+- **Members:** three read-only reviewers launched in parallel: `opencode-go/muse-spark-1.3-contributor` (OMP, `{"thinking":"xhigh"}`), `opencode-go/deepseek-v4.1-flash` (OMP, `{"thinking":"high"}`) and `gemini-4-neon-medium` (Antigravity). They are always these three, whatever the Tier 1 limits are.
+- **Same brief for all three:** the repo path or worktree, the diff range, the goal (an issue number or spec), what to check, and the build/test command. Ask for a verdict plus findings, each with file:line, a concrete failure scenario and a severity. Tell them not to edit anything. Include the Tier 2 foreground line. Don't put your own conclusions in the brief.
+- **Author on the council:** the model that wrote the change still sits on the council, but a finding it alone raises or dismisses needs your own check before you act on it.
+- **Consolidate:** merge duplicate findings and check each one against the code yourself. A finding that two or more members raise counts as confirmed. Fix small confirmed findings yourself, and send larger ones back to an implementer. Re-review only what changed.
+- **Report:** tell the user each member's verdict, which findings you fixed, and which you rejected and why.
