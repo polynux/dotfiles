@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sync ~/.claude/skills symlinks to ~/.agents/skills.
-# skill-list hash: e27a2dfeb7094e34d35b7b981f4e398fe3d6f2af34ea98024ae8598efd42cdfa  (update by re-running the audit; change triggers re-run)
+# skill-list hash: aebdd4dd02753b186c280b1cc9e23b20e5b77ad854531d654e27b43a58d8358e  (update by re-running the audit; change triggers re-run)
 set -eu
 src="$HOME/.agents/skills"
 dst="$HOME/.claude/skills"

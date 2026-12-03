@@ -48,10 +48,4 @@ Set it explicitly in `modelSelection.options` (user decision, 2026-10-30):
 
 ### Council review for code changes
 
-User decision, 2026-11-23. Every code change gets a council review before it's merged or pushed. This covers delegated work and the orchestrator's own edits.
-
-- **Members:** three read-only reviewers launched in parallel: `opencode-go/muse-spark-1.3-contributor` (OMP, `{"thinking":"xhigh"}`), `opencode-go/deepseek-v4.1-flash` (OMP, `{"thinking":"high"}`) and `gemini-4-neon` (Antigravity, `{"thought_level":"medium"}`). They are always these three.
-- **Same brief for all three:** the repo path or worktree, the diff range, the goal (an issue number or spec), what to check, and the build/test command. Ask for a verdict plus findings, each with file:line, a concrete failure scenario and a severity. Tell them not to edit anything. Include the foreground line from the rules above. Don't put your own conclusions in the brief.
-- **Author on the council:** the model that wrote the change still sits on the council, but a finding it alone raises or dismisses needs your own check before you act on it.
-- **Consolidate:** merge duplicate findings and check each one against the code yourself. A finding that two or more members raise counts as confirmed. Fix small confirmed findings yourself, and send larger ones back to an implementer. Re-review only what changed.
-- **Report:** tell the user each member's verdict, which findings you fixed, and which you rejected and why.
+User decision, 2026-11-23. Every code change gets a council review before it's merged or pushed. This covers delegated work and the orchestrator's own edits. Run it with the `council` skill: it holds the members (always Muse, DeepSeek and Gemini), the brief, and the consolidation and report rules.
