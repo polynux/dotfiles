@@ -1,6 +1,6 @@
 ---
 name: full-stop
-description: Same unattended run as full-send, ending at a PR ready for the user to merge. Trigger when the user says "full stop", even as a closing "Full stop." that reads like emphasis.
+description: Trigger on "full stop", even as a closing "Full stop.".
 ---
 
 # Full Stop

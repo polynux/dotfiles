@@ -1,6 +1,6 @@
 ---
 name: council
-description: Three-model review council that loops until the members agree. Trigger when the user says "council", and for the council review every code change needs before it is merged or pushed.
+description: Trigger on "council", and before merging or pushing any code change.
 ---
 
 # Council

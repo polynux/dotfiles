@@ -1,6 +1,6 @@
 ---
 name: full-send
-description: Unattended end-to-end delivery, from request to merged PR. Trigger when the user says "full send", including a thread or task prompt that opens with it.
+description: Trigger on "full send".
 ---
 
 # Full Send
