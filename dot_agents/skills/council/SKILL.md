@@ -1,6 +1,6 @@
 ---
 name: council
-description: Trigger on "council", and before merging or pushing any code change.
+description: Trigger when the user asks with "council", and before merging or pushing any code change.
 ---
 
 # Council

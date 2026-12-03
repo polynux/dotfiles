@@ -1,6 +1,6 @@
 ---
 name: full-stop
-description: Trigger on "full stop", even as a closing "Full stop.".
+description: Trigger when the user asks with "full stop", even as a closing "Full stop.".
 ---
 
 # Full Stop

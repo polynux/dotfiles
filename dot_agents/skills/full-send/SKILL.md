@@ -1,6 +1,6 @@
 ---
 name: full-send
-description: Trigger on "full send".
+description: Trigger when the user asks with "full send".
 ---
 
 # Full Send
