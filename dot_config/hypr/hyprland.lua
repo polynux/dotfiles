@@ -44,6 +44,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("kdeconnectd &")
     -- hl.exec_cmd("blueman-applet &")
     hl.exec_cmd("trayscale --hide-window &")
+    -- VIctory's windows (game, native build, agents' test windows): float on workspace 1, focus kept.
+    hl.exec_cmd("python3 -I $HOME/.config/hypr/victory-windows.py &")
     -- Tray host first: discord/steam register StatusNotifier icons only if the host already exists
     hl.exec_cmd("noctalia &")
     -- hl.exec_cmd("vesktop &")
