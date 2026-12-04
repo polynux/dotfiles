@@ -168,8 +168,9 @@ hl.window_rule({ match = { class = "^discord$" }, workspace = 6 })
 hl.window_rule({ match = { class = "^tidal-hifi$" }, workspace = 7 })
 hl.window_rule({ match = { class = "^sonora" }, workspace = 7 })
 
--- VIctory (victory-linux-nvidia): the game opens on workspace 1 without taking focus.
-hl.window_rule({ match = { class = "^victory\\.exe$" }, workspace = "1 silent", no_initial_focus = true })
+-- VIctory (victory-linux-nvidia): the game opens on workspace 1 without taking focus,
+-- under Wine (victory.exe) and natively (victory-native, its test windows included).
+hl.window_rule({ match = { class = "^victory" }, workspace = "1 silent", no_initial_focus = true })
 
 hl.window_rule({ match = { class = "^flameshot$" }, float = true })
 hl.window_rule({ match = { class = "^flameshot$" }, no_anim = true })
