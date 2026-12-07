@@ -11,10 +11,10 @@ One checker shared by every agent harness. Modes:
 The guard stops accidental scans by agents. It is not a sandbox: a determined program (python, eval) can
 still walk the disk. On input it cannot parse it lets the command through rather than break the harness.
 """
+import glob
 import json
 import os
 import re
-import shlex
 import sys
 
 HOME = os.path.expanduser("~")
@@ -35,7 +35,7 @@ WRAPPERS = {
     "taskset": set(),
     "env": {"-u", "-C", "-S"},
     "command": set(),
-    "exec": set(),
+    "exec": {"-a"},
     "time": set(),
     "nohup": set(),
     "stdbuf": {"-i", "-o", "-e"},
@@ -44,8 +44,6 @@ WRAPPERS = {
 # Words that only mark structure when they sit where a command would start.
 KEYWORDS = {"if", "then", "else", "elif", "fi", "while", "until", "do", "done", "{", "}", "!"}
 
-PUNCT = ";&|()`\n"
-OPERATORS = ["&&", "||", "|&", ";;", ";", "&", "|", "(", ")", "`", "\n"]
 
 # Per scanner: flags that take a value, and flags after which the rest of the line is another command.
 VALUE_FLAGS = {
@@ -85,10 +83,10 @@ REASON = (
 # --- paths -----------------------------------------------------------------------------------------
 
 def norm(path, cwd):
-    """Resolve a shell word to (absolute path, was_glob_of_children), or None when it can't be known."""
+    """Resolve a shell word to the absolute paths a scan of it would cover ([] when it can't be known)."""
     path = path.strip()
     if not path:
-        return None
+        return []
     for var in ("${HOME}", "$HOME"):
         if path == var or path.startswith(var + "/"):
             path = HOME + path[len(var):]
@@ -98,17 +96,23 @@ def norm(path, cwd):
         base = HOME if not user or user == USER else ("/root" if user == "root" else f"/home/{user}")
         path = base + rest
     if "$" in path or "`" in path:
-        return None  # depends on runtime state we can't see
+        return []  # depends on runtime state we can't see
     if not path.startswith("/"):
         path = os.path.join(cwd, path)
-    glob_parent = False
-    if path.endswith("/*") or path.endswith("/.*"):
-        path = path.rsplit("/", 1)[0] or "/"
-        glob_parent = True
+    parts = path.split("/")
+    for i, part in enumerate(parts):
+        if any(c in part for c in "*?["):
+            if part in ("*", ".*"):
+                # every entry under the prefix: the scan covers the prefix itself (/*, ~/*, /mnt/*/x)
+                return [_clean("/".join(parts[:i]) or "/")]
+            # a partial glob (/mnt*, ~/.claude*): judge what it really expands to
+            return [_clean(hit) for hit in glob.glob("/".join(parts[:i + 1]))[:200]]
+    return [_clean(path)]
+
+
+def _clean(path):
     path = os.path.normpath(path)
-    if path.startswith("//"):
-        path = "/" + path.lstrip("/")
-    return path, glob_parent
+    return "/" + path.lstrip("/") if path.startswith("//") else path
 
 
 def is_forbidden(path):
@@ -118,94 +122,227 @@ def is_forbidden(path):
 
 
 # --- tokens ----------------------------------------------------------------------------------------
+#
+# A small quote-aware lexer: only unquoted punctuation is an operator, comments start at an unquoted '#'
+# at the start of a word, heredoc bodies are attached to the command that opened them, and $(...) or
+# backticks inside double quotes are kept as nested commands to check.
 
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-SHELL_AT_START = re.compile(r"(?:^|[;&|(]\s*)(?:sudo\s+(?:-\S+\s+)*)?(?:bash|sh|zsh|dash|fish)\b([^<|;&]*)<<")
-
-
-def split_heredocs(command):
-    """Return (command without heredoc bodies, bodies that a shell will execute)."""
-    out, executed, pending = [], [], []
-    for line in command.split("\n"):
-        if pending:
-            delim, body, run = pending[0]
-            if line.strip() == delim:
-                pending.pop(0)
-                if run:
-                    executed.append("\n".join(body))
-            else:
-                body.append(line)
-            continue
-        out.append(line)
-        m = SHELL_AT_START.search(line)
-        runs = bool(m) and not re.search(r"(?:^|\s)-\w*c\b", m.group(1))
-        for hm in HEREDOC.finditer(line):
-            pending.append((hm.group(2), [], runs))
-    return "\n".join(out), executed
+OPERATORS = ["&&", "||", "|&", ";;", ";", "&", "|", "(", ")", "\n"]
 
 
-def split_operator_run(tok):
-    """shlex glues adjacent punctuation (`);`, `&&(`); split it into shell operators."""
-    parts, i = [], 0
-    while i < len(tok):
-        for op in OPERATORS:
-            if tok.startswith(op, i):
-                parts.append(op)
-                i += len(op)
-                break
+class Word(str):
+    """A shell word; `subs` holds commands substituted inside double quotes."""
+    subs = ()
+
+
+class Heredoc:
+    def __init__(self):
+        self.body = []
+
+
+def _read_ansi_c(command, i):
+    out, n = [], len(command)
+    escapes = {"n": "\n", "t": "\t", "\\": "\\", "'": "'", '"': '"', "a": "", "e": "", "0": ""}
+    while i < n and command[i] != "'":
+        if command[i] == "\\" and i + 1 < n:
+            out.append(escapes.get(command[i + 1], command[i + 1]))
+            i += 2
         else:
-            parts.append(tok[i])
+            out.append(command[i])
             i += 1
-    return parts
+    if i >= n:
+        raise ValueError("unterminated $'")
+    return "".join(out), i + 1
 
 
-def tokenize(command):
-    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=PUNCT)
-    lexer.whitespace_split = True
-    lexer.whitespace = " \t\r"
-    lexer.commenters = ""  # '#' handled below: shlex would swallow the newline that ends the comment
-    tokens = []
-    for tok in lexer:
-        if tok and all(c in PUNCT for c in tok):
-            tokens.extend(split_operator_run(tok))
-        else:
-            tokens.append(tok)
-    # drop comments: a word starting with '#' at command position through the end of the line
-    out, skipping = [], False
-    for tok in tokens:
-        if skipping:
-            if tok == "\n":
-                skipping = False
-                out.append(tok)
+def _read_balanced(command, i, close):
+    """From just after '$(' or '`', return (inner text, index after the closer)."""
+    depth, j, n = 1, i, len(command)
+    while j < n:
+        c = command[j]
+        if c == "\\":
+            j += 2
             continue
-        if tok.startswith("#") and (not out or out[-1] in OPERATORS):
-            skipping = True
+        if close == ")" and command.startswith("$(", j):
+            depth += 1
+            j += 2
             continue
-        out.append(tok)
-    return out
+        if c == close:
+            depth -= 1
+            if depth == 0:
+                return command[i:j], j + 1
+        j += 1
+    raise ValueError("unterminated substitution")
+
+
+def lex(command):
+    """Return a list of tokens: Word, operator strings from OPERATORS, and Heredoc placeholders."""
+    tokens, word, subs = [], None, []
+    pending = []  # (delimiter, strip_tabs, Heredoc) waiting for the end of the line
+    skip_next_word = False
+    i, n = 0, len(command)
+
+    def end_word():
+        nonlocal word, subs, skip_next_word
+        if word is not None:
+            if skip_next_word:
+                skip_next_word = False  # redirection target: not an argument
+            else:
+                w = Word("".join(word))
+                w.subs = tuple(subs)
+                tokens.append(w)
+        word, subs = None, []
+
+    while i < n:
+        c = command[i]
+        if c == "\\":
+            if i + 1 < n and command[i + 1] == "\n":
+                i += 2
+                continue
+            word = (word or []) + [command[i + 1] if i + 1 < n else ""]
+            i += 2
+            continue
+        if c == "'":
+            j = command.find("'", i + 1)
+            if j < 0:
+                raise ValueError("unterminated '")
+            word = (word or []) + [command[i + 1:j]]
+            i = j + 1
+            continue
+        if c == "$" and command.startswith("$'", i):
+            text, i = _read_ansi_c(command, i + 2)
+            word = (word or []) + [text]
+            continue
+        if c == '"':
+            buf, j = [], i + 1
+            while True:
+                if j >= n:
+                    raise ValueError('unterminated "')
+                d = command[j]
+                if d == '"':
+                    j += 1
+                    break
+                if d == "\\" and j + 1 < n and command[j + 1] in '"\\$`\n':
+                    buf.append(command[j + 1])
+                    j += 2
+                    continue
+                if command.startswith("$(", j) and not command.startswith("$((", j):
+                    inner, j = _read_balanced(command, j + 2, ")")
+                    subs.append(inner)
+                    buf.append("$(" + inner + ")")
+                    continue
+                if d == "`":
+                    inner, j = _read_balanced(command, j + 1, "`")
+                    subs.append(inner)
+                    buf.append("`" + inner + "`")
+                    continue
+                buf.append(d)
+                j += 1
+            word = (word or []) + ["".join(buf)]
+            i = j
+            continue
+        if c in " \t\r":
+            end_word()
+            i += 1
+            continue
+        if c == "#" and word is None:
+            while i < n and command[i] != "\n":
+                i += 1
+            continue
+        if c == "\n":
+            end_word()
+            tokens.append("\n")
+            i += 1
+            while pending:  # heredoc bodies start on the next line
+                delim, strip_tabs, doc = pending.pop(0)
+                while i < n:
+                    j = command.find("\n", i)
+                    line = command[i:j if j >= 0 else n]
+                    i = j + 1 if j >= 0 else n
+                    if (line.lstrip("\t") if strip_tabs else line) == delim:
+                        break
+                    doc.body.append(line)
+            continue
+        if command.startswith("$((", i):
+            inner, i = _read_balanced(command, i + 3, ")")  # arithmetic: not a command
+            i += 1 if i < n and command[i] == ")" else 0
+            word = (word or []) + ["0"]
+            continue
+        if command.startswith("$(", i) or c == "`":
+            inner, i = _read_balanced(command, i + 2, ")") if c == "$" else _read_balanced(command, i + 1, "`")
+            subs.append(inner)
+            word = (word or []) + ["$(" + inner + ")"]  # the word's value is unknown until runtime
+            continue
+        if c in "<>" or (c == "&" and command.startswith("&>", i)):
+            if command.startswith("<<<", i):
+                end_word()
+                i += 3
+                skip_next_word = True
+                continue
+            if command.startswith("<<", i):
+                end_word()
+                i += 2
+                strip_tabs = i < n and command[i] == "-"
+                i += 1 if strip_tabs else 0
+                while i < n and command[i] in " \t":
+                    i += 1
+                m = re.match(r"(['\"]?)([^\s'\";&|<>()]+)\1", command[i:])
+                if m:
+                    doc = Heredoc()
+                    pending.append((m.group(2), strip_tabs, doc))
+                    tokens.append(doc)
+                    i += m.end()
+                continue
+            if word is not None and "".join(word).isdigit():
+                word = None  # fd number of a redirection (2>, 1>&2)
+            end_word()
+            m = re.match(r"&>>?|>>|>&|<&|>\||<>|<|>", command[i:])
+            i += m.end()
+            if command.startswith("-", i) and i + 1 <= n and (i + 1 == n or command[i + 1] in " \t\n;&|)"):
+                i += 1  # >&- closes an fd
+            elif i < n and command[i].isdigit() and m.group(0).endswith("&"):
+                while i < n and command[i].isdigit():
+                    i += 1
+            else:
+                skip_next_word = True
+            continue
+        if c in "|&;()":
+            end_word()
+            for op in OPERATORS:
+                if command.startswith(op, i):
+                    tokens.append(op)
+                    i += len(op)
+                    break
+            continue
+        word = (word or []) + [c]
+        i += 1
+    end_word()
+    return tokens
 
 
 def events(tokens):
-    """Yield ("cmd", words, piped), ("push",), ("pop",) or ("tick",) in order."""
-    seg, piped = [], False
+    """Yield ("cmd", words, piped, heredocs, subs), ("push",) or ("pop",) in order."""
+    seg, docs, subs, piped = [], [], [], False
     for tok in tokens:
-        if tok in OPERATORS:
-            if seg:
-                yield ("cmd", seg, piped)
-            seg = []
+        if isinstance(tok, Heredoc):
+            docs.append(tok)
+            continue
+        if not isinstance(tok, Word):
+            if seg or docs or subs:
+                yield ("cmd", seg, piped, docs, subs)
+            seg, docs, subs = [], [], []
             piped = tok in ("|", "|&")
             if tok == "(":
                 yield ("push",)
             elif tok == ")":
                 yield ("pop",)
-            elif tok == "`":
-                yield ("tick",)
             continue
+        subs.extend(tok.subs)
         if not seg and tok in KEYWORDS:
             continue  # structure word at command position (if/then/do/!/{...)
-        seg.append(tok)
-    if seg:
-        yield ("cmd", seg, piped)
+        seg.append(str(tok))
+    if seg or docs or subs:
+        yield ("cmd", seg, piped, docs, subs)
 
 
 def strip_wrappers(seg, cwd):
@@ -213,7 +350,7 @@ def strip_wrappers(seg, cwd):
     i = 0
     while i < len(seg):
         tok = seg[i]
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok) or tok in KEYWORDS:
             i += 1
             continue
         name = os.path.basename(tok)
@@ -229,7 +366,7 @@ def strip_wrappers(seg, cwd):
                 if "=" not in flag:
                     i += 1
                 resolved = norm(target, cwd)
-                if resolved:
+                if len(resolved) == 1:
                     cwd = resolved[0]
                 continue
             if flag in value_flags and i < len(seg):
@@ -321,7 +458,10 @@ def scan_targets(prog, args, piped=False):
         pattern_given = False  # fd's first positional is always the pattern
     paths = pos if pattern_given else pos[1:]
     if prog == "fd":
-        paths = paths + [v for f, v in opts if f in ("--search-path", "--base-directory") and v]
+        base = next((v for f, v in opts if f == "--base-directory" and v), None)
+        paths += [v for f, v in opts if f == "--search-path" and v]
+        if base:
+            paths = [p if p.startswith(("/", "~", "$")) else f"{base}/{p}" for p in paths] or [base]
     if not paths and piped and prog in ("rg", "ag"):
         return []  # reads the pipe, not the working directory
     return paths or ["."]
@@ -332,18 +472,11 @@ def scan_targets(prog, args, piped=False):
 def check(command, cwd, depth=0):
     """Return a block reason, or None when the command is fine."""
     cwd = cwd or os.getcwd()
-    command, executed_bodies = split_heredocs(command)
-    if depth < 3:
-        for body in executed_bodies:
-            reason = check(body, cwd, depth + 1)
-            if reason:
-                return reason
     try:
-        tokens = tokenize(command)
-    except ValueError:
+        tokens = lex(command)
+    except (ValueError, IndexError):
         return None  # unbalanced quotes: let the shell report it
     stack = [cwd]
-    in_tick = False
     for event in events(tokens):
         kind = event[0]
         if kind == "push":
@@ -353,15 +486,13 @@ def check(command, cwd, depth=0):
             if len(stack) > 1:
                 stack.pop()
             continue
-        if kind == "tick":
-            if in_tick and len(stack) > 1:
-                stack.pop()
-            else:
-                stack.append(stack[-1])
-            in_tick = not in_tick
-            continue
-        _, seg, piped = event
+        _, seg, piped, docs, subs = event
         seg, here = strip_wrappers(seg, stack[-1])
+        if depth < 3:
+            for sub in subs:
+                reason = check(sub, here, depth + 1)
+                if reason:
+                    return reason
         if not seg:
             continue
         prog = os.path.basename(seg[0])
@@ -369,22 +500,26 @@ def check(command, cwd, depth=0):
         if prog in ("cd", "pushd"):
             targets = [a for a in args if a not in ("-L", "-P", "-e", "-@", "--")]
             target = targets[0] if targets else "~"
-            resolved = None if target == "-" else norm(target, here)
-            if resolved:
+            resolved = [] if target == "-" else norm(target, here)
+            if len(resolved) == 1:
                 stack[-1] = resolved[0]
             continue
         if prog in SHELLS and depth < 3:
+            script = None
             for i, a in enumerate(args):
                 if a.startswith("-") and not a.startswith("--") and "c" in a and i + 1 < len(args):
-                    reason = check(args[i + 1], here, depth + 1)
-                    if reason:
-                        return reason
+                    script = args[i + 1]
                     break
+            bodies = [script] if script is not None else ["\n".join(d.body) for d in docs]
+            for body in bodies:
+                reason = check(body, here, depth + 1)
+                if reason:
+                    return reason
             continue
         for target in scan_targets(prog, args, piped):
-            resolved = norm(target, here)
-            if resolved and is_forbidden(resolved[0]):
-                return REASON.format(prog=prog, path=resolved[0])
+            for path in norm(target, here):
+                if is_forbidden(path):
+                    return REASON.format(prog=prog, path=path)
     return None
 
 
@@ -447,7 +582,36 @@ CASES = [
     ("bash <<EOF\nfind / -name x\nEOF", True),
     ("bash -s <<'EOF'\nfind / -name x\nEOF", True),
     ("echo x # note\nfind / -name y", True),
+    # council round 2: quotes, comments, globs, wrappers, heredoc cwd
+    ("echo hi # don't\nfind / -name x", True),
+    ('rg ";" /', True),
+    ("grep -rn '|' /", True),
+    ("du -sh /*/*", True),
+    ("find /*/* -name x", True),
+    ("rg foo /*/*", True),
+    ("du -sh /mnt*", True),
+    ("find /mnt* -name x", True),
+    ("exec -a foo find / -name x", True),
+    ("echo 'see <<EOF'\nfind / -name x", True),
+    ("time { find /; }", True),
+    ("bash -c $'find / -name x'", True),
+    ('echo "$(find / -name x)"', True),
+    ("cd / && bash <<EOF\nfind . -name x\nEOF", True),
+    ("fd --base-directory ~ foo", True),
+    ("cd ~ && du -sh 2>/dev/null", True),
     # allowed
+    ("ls -la # note; find /", False),
+    ("cd ~/dev/proj && rg ';' src", False),
+    ("fd --base-directory ~ foo dev/proj", False),
+    ("rg foo ~/dev/*.go", False),
+    ("rg foo src 2>/dev/null", False),
+    ("find . -name x 2>&1 | head", False),
+    ("echo $((1+2)); ls", False),
+    ("cat <<< 'find / -name x'", False),
+    ("cd $(go env GOROOT)/src && grep -rn foo --include=*.go .", False),
+    ("grep -ril plane ~/.config/opencode* ~/.claude* 2>/dev/null", False),
+    ("grep -rn foo $(rclone config file)", False),
+    ("echo `find / -name x`", True),
     ("find ~/dev/proj -name '*.go'", False),
     ("find . -name x", False),
     ("find /mnt/superes/Games/victory -name x", False),
@@ -491,6 +655,8 @@ def run_tests():
         (check("rg foo", HOME) is not None, "rg in ~ must block"),
         (check("find . -name x", "/mnt/superes") is not None, "find . on a disk root must block"),
         (check("cd - && find . -name x", "/") is not None, "cd - keeps the old cwd"),
+        (check("cd ~ && rg ';' src", HOME) is None, "quoted ; is a pattern, src is the path"),
+        (check("cd ~/dev/proj && bash <<EOF\nfind . -name x\nEOF", HOME) is None, "heredoc runs in the cd target"),
     ]
     for ok, label in extra:
         if not ok:
