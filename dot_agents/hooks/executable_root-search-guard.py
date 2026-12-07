@@ -156,23 +156,50 @@ def _read_ansi_c(command, i):
 
 
 def _read_balanced(command, i, close):
-    """From just after '$(' or '`', return (inner text, index after the closer)."""
+    """From just after '$(' / '$((' / '<(' or '`', return (inner text, index after the closer).
+    Quotes are skipped and plain parentheses nest, so `$(printf ')')` and `$(( (1+2) ))` close correctly."""
     depth, j, n = 1, i, len(command)
     while j < n:
         c = command[j]
         if c == "\\":
             j += 2
             continue
-        if close == ")" and command.startswith("$(", j):
-            depth += 1
-            j += 2
+        if c == "'":
+            k = command.find("'", j + 1)
+            if k < 0:
+                raise ValueError("unterminated '")
+            j = k + 1
             continue
-        if c == close:
-            depth -= 1
-            if depth == 0:
-                return command[i:j], j + 1
+        if c == '"':
+            j += 1
+            while j < n and command[j] != '"':
+                if command[j] == "\\":
+                    j += 2
+                elif command.startswith("$(", j):
+                    _, j = _read_balanced(command, j + 2, ")")
+                else:
+                    j += 1
+            if j >= n:
+                raise ValueError('unterminated "')
+            j += 1
+            continue
+        if close == ")":
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    return command[i:j], j + 1
+        elif c == "`":
+            return command[i:j], j + 1
         j += 1
     raise ValueError("unterminated substitution")
+
+
+class Subs:
+    """Commands substituted inside a word the lexer dropped (a redirection target such as `< <(cmd)`)."""
+    def __init__(self, subs):
+        self.subs = tuple(subs)
 
 
 def lex(command):
@@ -187,6 +214,8 @@ def lex(command):
         if word is not None:
             if skip_next_word:
                 skip_next_word = False  # redirection target: not an argument
+                if subs:
+                    tokens.append(Subs(subs))
             else:
                 w = Word("".join(word))
                 w.subs = tuple(subs)
@@ -251,6 +280,7 @@ def lex(command):
             continue
         if c == "\n":
             end_word()
+            skip_next_word = False
             tokens.append("\n")
             i += 1
             while pending:  # heredoc bodies start on the next line
@@ -273,6 +303,11 @@ def lex(command):
             subs.append(inner)
             word = (word or []) + ["$(" + inner + ")"]  # the word's value is unknown until runtime
             continue
+        if command.startswith("<(", i) or command.startswith(">(", i):
+            inner, i = _read_balanced(command, i + 2, ")")  # process substitution: a command to check
+            subs.append(inner)
+            word = (word or []) + ["$(" + inner + ")"]
+            continue
         if c in "<>" or (c == "&" and command.startswith("&>", i)):
             if command.startswith("<<<", i):
                 end_word()
@@ -286,10 +321,11 @@ def lex(command):
                 i += 1 if strip_tabs else 0
                 while i < n and command[i] in " \t":
                     i += 1
-                m = re.match(r"(['\"]?)([^\s'\";&|<>()]+)\1", command[i:])
+                m = re.match(r"[^\s;&|<>()]+", command[i:])
                 if m:
                     doc = Heredoc()
-                    pending.append((m.group(2), strip_tabs, doc))
+                    delim = re.sub(r"[\\'\"]", "", m.group(0))
+                    pending.append((delim, strip_tabs, doc))
                     tokens.append(doc)
                     i += m.end()
                 continue
@@ -308,6 +344,7 @@ def lex(command):
             continue
         if c in "|&;()":
             end_word()
+            skip_next_word = False
             for op in OPERATORS:
                 if command.startswith(op, i):
                     tokens.append(op)
@@ -326,6 +363,9 @@ def events(tokens):
     for tok in tokens:
         if isinstance(tok, Heredoc):
             docs.append(tok)
+            continue
+        if isinstance(tok, Subs):
+            subs.extend(tok.subs)
             continue
         if not isinstance(tok, Word):
             if seg or docs or subs:
@@ -599,7 +639,18 @@ CASES = [
     ("cd / && bash <<EOF\nfind . -name x\nEOF", True),
     ("fd --base-directory ~ foo", True),
     ("cd ~ && du -sh 2>/dev/null", True),
+    # council round 3: quotes inside substitutions, process substitution, escaped heredoc delimiter
+    ("x=$(python3 -c 'print(1)'); find / -name x", True),
+    ('find / -name $(echo "(x)")', True),
+    ("(cd / && echo $(( (1+2) )) && find . -name x)", True),
+    ("diff <(find / -name x) /dev/null", True),
+    ("while read f; do echo $f; done < <(find / -name x)", True),
+    ("cat <(rg foo ~)", True),
+    ("cat <<\\EOF > a\nx\nEOF\nfind / -name y", True),
+    ("echo \"$(printf ')'; find / -name x)\"", True),
     # allowed
+    ("diff <(ls src) <(ls lib)", False),
+    ("x=$(python3 -c 'print(1)'); rg foo src", False),
     ("ls -la # note; find /", False),
     ("cd ~/dev/proj && rg ';' src", False),
     ("fd --base-directory ~ foo dev/proj", False),
