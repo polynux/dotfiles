@@ -11,6 +11,16 @@
 {{- if eq .chezmoi.hostname "arco-b550" }}
   "model": "haiku",
 {{- end }}
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "python3 -I ~/.agents/hooks/root-search-guard.py claude", "timeout": 10 }
+        ]
+      }
+    ]
+  },
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark"
 }
