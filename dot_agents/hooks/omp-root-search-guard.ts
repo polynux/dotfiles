@@ -11,7 +11,7 @@ export default function (pi: any) {
     if (event.toolName !== "bash") return
     const command = event.input?.command
     if (typeof command !== "string") return
-    const cwd = event.input?.cwd ?? ctx?.cwd ?? process.cwd()
+    const cwd = event.input?.cwd ?? event.input?.workdir ?? ctx?.cwd ?? process.cwd()
     const r = spawnSync("python3", ["-I", GUARD, "check", "--cwd", cwd], { input: command, encoding: "utf8", timeout: 10_000 })
     if (r.status === 1) return { block: true, reason: r.stdout.trim() }
   })
