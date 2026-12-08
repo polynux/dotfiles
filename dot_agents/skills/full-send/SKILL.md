@@ -39,7 +39,7 @@ context compaction, restate it before you continue.
 2. **Build** the smallest change that reaches the goal. Fix the case that
    happened, not every case that could.
    - Delegate the implementation following the model budget in the global
-     instructions (Gemini 4 Neon first), in this checkout, with the goal, the
+     instructions, in this checkout, with the goal, the
      scope, the check command, "minimal diff, no new abstractions", "do not
      commit or push", and the foreground line. Leave the checkout alone while
      it runs.

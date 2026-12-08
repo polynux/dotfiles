@@ -16,15 +16,17 @@ recommendation instead of findings.
 
 ## Members
 
-Always these three. Launch them in parallel, one `delegate_task` each, with
+Muse and DeepSeek always; Gemini only when the user asks for it or its quota gate in the global instructions
+("Checking limits") passes right before the round. Launch them in parallel, one `delegate_task` each, with
 `role: "review"`, `mode: "async"` and these exact targets:
 
 | Member | `providerInstanceId` | `model` | `options` |
 |---|---|---|---|
 | Muse | `acpRegistry_omp` | `opencode-go/muse-spark-1.3-contributor` | `{"thinking":"xhigh"}` |
 | DeepSeek | `acpRegistry_omp` | `opencode-go/deepseek-v4.1-flash` | `{"thinking":"high"}` |
-| Gemini | `antigravity` | `gemini-4-neon` | `{"thought_level":"medium"}` |
+| Gemini (gated) | `antigravity` | `gemini-4-neon` | `{"thought_level":"medium"}` |
 
+When the gate keeps Gemini out, mark it `skipped (quota)` in the report; a skipped member is not a failure.
 Call `orchestrator_capabilities` once per thread before the first launch. If a
 member fails to start or errors out, retry it once. If it still fails, carry on
 with the others, mark it `unavailable` in the report, and never swap in
