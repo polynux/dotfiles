@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde nocturne de la prospection (avant la maintenance gsb de 03:00)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

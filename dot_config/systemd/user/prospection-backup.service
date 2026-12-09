@@ -1,0 +1,8 @@
+[Unit]
+Description=Sauvegarde prospection (borg local + Proton Drive)
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/mnt/hdd/Documents/Dev/prospection/tools/backup
