@@ -16,17 +16,17 @@ recommendation instead of findings.
 
 ## Members
 
-Muse and DeepSeek always; Gemini only when the user asks for it or its quota gate in the global instructions
-("Checking limits") passes right before the round. Launch them in parallel, one `delegate_task` each, with
+Muse and DeepSeek always; Gemini only when the user asks for it (user decision, 2026-12-09), and then
+only if its limit check in the global instructions ("Checking limits") passes. Launch them in parallel, one `delegate_task` each, with
 `role: "review"`, `mode: "async"` and these exact targets:
 
 | Member | `providerInstanceId` | `model` | `options` |
 |---|---|---|---|
 | Muse | `acpRegistry_omp` | `opencode-go/muse-spark-1.3-contributor` | `{"thinking":"xhigh"}` |
 | DeepSeek | `acpRegistry_omp` | `opencode-go/deepseek-v4.1-flash` | `{"thinking":"high"}` |
-| Gemini (gated) | `antigravity` | `gemini-4-neon` | `{"thought_level":"medium"}` |
+| Gemini (when asked) | `antigravity` | `gemini-4-neon` | `{"thought_level":"medium"}` |
 
-When the gate keeps Gemini out, mark it `skipped (quota)` in the report; a skipped member is not a failure.
+When the user asked for Gemini but its limits keep it out, mark it `skipped (quota)` in the report; a skipped member is not a failure.
 Call `orchestrator_capabilities` once per thread before the first launch. If a
 member fails to start or errors out, retry it once. If it still fails, carry on
 with the others, mark it `unavailable` in the report, and never swap in
@@ -88,8 +88,8 @@ outcome, reason):
 - Give each finding one outcome: **fixed**, **rejected** (with file:line,
   test, or output as evidence), or **declined** (out of scope, listed as a
   follow-up).
-- Fix small confirmed findings yourself. Send larger ones to an implementer
-  from the default models in the global instructions, with "minimal diff, no
+- Fix small confirmed findings yourself. Send larger ones to the code-writing model from the
+  global model budget (Opus), with "minimal diff, no
   new abstractions" in the brief.
 - Prefer the fix that deletes or narrows code. If review grew the diff, cut it
   back. Never agree just to end the loop.
