@@ -25,4 +25,6 @@ alerts:
     enabled: true
     from: larue@grossebeut.eu
     to: larue@grossebeut.eu
-    subject_prefix: "[gsb]"
+    subject_prefix: "[gsb]"sync:
+  buffer: "proton:Backups/games-buffer"
+  repos: "proton:Backups/games-borg"
