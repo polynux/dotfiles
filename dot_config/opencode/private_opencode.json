@@ -134,18 +134,43 @@
     }
   },
   "mcp": {
-    "godot": {
+    "godot-ai": {
       "type": "local",
       "command": [
-        "npx",
-        "-y",
-        "@coding-solo/godot-mcp"
+        "/usr/bin/uvx",
+        "--isolated",
+        "--no-config",
+        "--no-env-file",
+        "--no-sources",
+        "--no-build",
+        "--index-strategy",
+        "first-index",
+        "--keyring-provider",
+        "disabled",
+        "--exclude-newer",
+        "2026-12-07T18:30:00Z",
+        "--exclude-newer-package",
+        "godot-ai=false",
+        "--python",
+        ">=3.11,<3.15",
+        "--index",
+        "https://pypi.org/simple",
+        "--default-index",
+        "https://pypi.org/simple",
+        "--find-links",
+        "https://pypi.org/simple/godot-ai/",
+        "--link-mode",
+        "copy",
+        "--from",
+        "godot-ai==4.5.3",
+        "godot-ai",
+        "attach",
+        "--port",
+        "8000",
+        "--ws-port",
+        "9500"
       ],
-      "enabled": false,
-      "environment": {
-        "GODOT_PATH": "/usr/bin/godot",
-        "DEBUG": "false"
-      }
+      "enabled": false
     },
     "blender": {
       "type": "local",
