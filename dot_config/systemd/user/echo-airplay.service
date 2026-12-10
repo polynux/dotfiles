@@ -1,0 +1,12 @@
+[Unit]
+Description=AirPlay output to the Echo Dot 5 (TECHO5, 10.10.0.143)
+After=pipewire.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %h/.config/pipewire/echo-airplay.conf
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=pipewire.service
