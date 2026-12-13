@@ -30,8 +30,9 @@ hl.bind("SUPER + D", function()
         mode     = string.format("%dx%d@%d", m.width, m.height, math.floor(m.refresh_rate + 0.5)),
         position = m.x .. "x" .. m.y,
         scale    = m.scale,
-        bitdepth = 10,
+        bitdepth = on and 10 or 8,
         cm       = on and "hdr" or "srgb",
+        vrr      = 2,
     })
     notify_hdr(on)
 end)

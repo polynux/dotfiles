@@ -9,14 +9,15 @@ hl.monitor({
     mode     = "2560x1440@360",
     position = "0x0",
     scale    = 1,
-    bitdepth = 10,
-    vrr      = 0,
+    bitdepth = 8,
+    vrr      = 2,
 })
 hl.monitor({
     output   = "DP-2",
     mode     = "1920x1080@120",
     position = "2560x0",
     scale    = 1,
+    bitdepth = 8,
     vrr      = 0,
 })
 hl.monitor({
@@ -39,7 +40,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprland-session.target")
     -- hl.exec_cmd("qs -c noctalia-shell &")
     -- hl.exec_cmd("hypridle")  -- DISABLED 2026-10-11: noctalia covers idle lock/screen-off/suspend natively; hypridle had zero active listeners left
-    hl.exec_cmd("hyprpaper &")
+    hl.exec_cmd("awww-daemon &")
     hl.exec_cmd("/home/polynux/.local/bin/variety &")  -- fork polynux/variety feat/reddit-rss-fallback (RSS+auth), userspace venv; falls back to PATH variety if missing
     hl.exec_cmd("kdeconnectd &")
     -- hl.exec_cmd("blueman-applet &")
@@ -97,13 +98,15 @@ hl.config({
         rounding = 12,
         active_opacity = 1.0,
         inactive_opacity = 1.0,
-        shadow = {
-            enabled = true,
-            range = 30,
-            render_power = 4,
-            offset = { 0, 5 },
-            color = "rgba(00000070)",
+        blur = {
+            enabled = false,
         },
+        shadow = {
+            enabled = false,
+        },
+    },
+    render = {
+        direct_scanout = 2,
     },
 })
 
@@ -189,8 +192,8 @@ hl.layer_rule({
   match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
   no_anim = true,
   ignore_alpha = 0.5,
-  blur = true,
-  blur_popups = true,
+  blur = false,
+  blur_popups = false,
 })
 hl.layer_rule({ match = { namespace = "^dms:.*" }, no_anim = true })
 
