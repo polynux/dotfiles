@@ -204,7 +204,7 @@ require("modules.smw")
 require("modules.binds")
 require("modules.noctalia")
 require("modules.hdr")
-require("modules.session")
+require("modules.session").setup({ enabled = true })
 
 -- For Noctalia Color templates
 require("noctalia").apply_theme()

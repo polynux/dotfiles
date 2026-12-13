@@ -1,40 +1,39 @@
 -- Session persistence & restore for Hyprland (Lua, 0.57+)
 --
--- Automatically snapshots open windows (workspace, floating geometry, launch
--- command) on window/workspace changes (debounced) into:
+-- Enabled by default: automatically snapshots open windows (debounced) into
 --   $XDG_STATE_HOME/hypr/session.lua  (default: ~/.local/state/hypr/session.lua)
+-- and automatically restores them on login / crash restart.
 --
--- Keybinds:
---   SUPER + SHIFT + S  -> Save session now
---   SUPER + SHIFT + R  -> Restore saved session (skips already-running apps)
+-- Usage in hyprland.lua:
+--   require("modules.session").setup({ enabled = true })
 --
--- On startup (hyprland.start), if a previous snapshot exists with unlaunched
--- windows, shows a toast notification (or auto-restores if AUTO_RESTORE = true).
+-- Can also be toggled persistently at runtime (without editing hyprland.lua):
+--   hyprctl dispatch 'function() require("modules.session").toggle() end'
 
 local M = {}
 
 -- ==================
--- SETTINGS
+-- DEFAULTS
 -- ==================
-local AUTO_RESTORE      = false -- set true to restore automatically on login
-local DEBOUNCE_MS       = 5000  -- wait 5s after window changes before writing
-local STARTUP_GRACE_SEC = 20    -- don't overwrite prior snapshot right after boot
-local STARTUP_PROMPT_MS = 5000  -- delay startup toast so autostart apps settle
+local DEBOUNCE_MS       = 5000 -- wait 5s after window changes before writing
+local STARTUP_GRACE_SEC = 20   -- don't overwrite prior snapshot right after boot
+local STARTUP_DELAY_MS  = 5000 -- delay auto-restore so autostart apps settle
 
 local HOME = os.getenv("HOME") or ""
-local STATE_DIR  = (os.getenv("XDG_STATE_HOME") or (HOME .. "/.local/state")) .. "/hypr"
-local STATE_FILE = STATE_DIR .. "/session.lua"
-local PREV_FILE  = STATE_DIR .. "/session.prev.lua"
+local STATE_DIR   = (os.getenv("XDG_STATE_HOME") or (HOME .. "/.local/state")) .. "/hypr"
+local STATE_FILE  = STATE_DIR .. "/session.lua"
+local PREV_FILE   = STATE_DIR .. "/session.prev.lua"
+local TOGGLE_FILE = STATE_DIR .. "/session_enabled"
 
 -- Apps that are allowed to restore multiple windows (counted by class).
 -- All other apps are treated as single-instance and skipped if already open.
 local MULTI_INSTANCE = {
-    ["Alacritty"]                 = true,
-    ["kitty"]                     = true,
-    ["org.wezfurlong.wezterm"]    = true,
-    ["foot"]                      = true,
-    ["com.mitchellh.ghostty"]     = true,
-    ["org.gnome.Nautilus"]        = true,
+    ["Alacritty"]              = true,
+    ["kitty"]                  = true,
+    ["org.wezfurlong.wezterm"] = true,
+    ["foot"]                   = true,
+    ["com.mitchellh.ghostty"]  = true,
+    ["org.gnome.Nautilus"]     = true,
 }
 
 -- Classes to never save or restore (ephemeral/transient/test windows).
@@ -48,10 +47,10 @@ local IGNORE_PATTERNS = {
     "^hyprland%-share%-picker$",
 }
 
--- Optional explicit command overrides by window class.
+-- Explicit command overrides by window class.
 local CLASS_CMD_OVERRIDES = {
-    ["zen"]        = "zen-browser",
-    ["Alacritty"]  = "alacritty",
+    ["zen"]       = "zen-browser",
+    ["Alacritty"] = "alacritty",
 }
 
 -- ==================
@@ -88,6 +87,23 @@ local function shell_quote(arg)
     return "'" .. arg:gsub("'", "'\\''") .. "'"
 end
 
+local function write_atomic(path, content)
+    local tmp = path .. ".tmp"
+    local f = io.open(tmp, "wb")
+    if not f then
+        os.execute("mkdir -p " .. shell_quote(STATE_DIR))
+        f = io.open(tmp, "wb")
+        if not f then return false end
+    end
+    f:write(content)
+    f:close()
+    return os.rename(tmp, path) == true
+end
+
+local function regex_escape(s)
+    return (s:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?\\|{}])", "\\%1"))
+end
+
 local function resolve_command(win)
     local cls = win.class or win.initial_class or ""
     if CLASS_CMD_OVERRIDES[cls] then
@@ -97,8 +113,7 @@ local function resolve_command(win)
     local pid = win.pid
     if not pid or pid <= 0 then return nil end
 
-    -- 1. Flatpak apps: /proc/<pid>/cmdline is often "/proc/self/exe --",
-    --    while cgroup reliably carries app-flatpak-<app-id>-<instance>.scope.
+    -- 1. Flatpak apps: cgroup carries app-flatpak-<app-id>-<instance>.scope.
     local cgroup = read_file("/proc/" .. pid .. "/cgroup")
     if cgroup then
         local app_id = cgroup:match("app%-flatpak%-([%w%._%-]+)%-%d+%.scope")
@@ -107,7 +122,7 @@ local function resolve_command(win)
         end
     end
 
-    -- 2. Native process: read NUL-delimited /proc/<pid>/cmdline.
+    -- 2. Native process: NUL-delimited /proc/<pid>/cmdline.
     local raw = read_file("/proc/" .. pid .. "/cmdline")
     if not raw or #raw == 0 then return nil end
 
@@ -122,16 +137,11 @@ local function resolve_command(win)
         return nil
     end
 
-    -- Keep command clean: preserve explicit flags, drop empty trailing markers.
     local quoted = {}
     for _, a in ipairs(args) do
         quoted[#quoted + 1] = shell_quote(a)
     end
     return table.concat(quoted, " ")
-end
-
-local function serialize_lua_string(s)
-    return string.format("%q", s)
 end
 
 local function write_session_file(entries)
@@ -143,10 +153,8 @@ local function write_session_file(entries)
     }
     for _, e in ipairs(entries) do
         lines[#lines + 1] = string.format(
-            "        { class = %s, cmd = %s, workspace = %d, floating = %s, x = %d, y = %d, w = %d, h = %d },",
-            serialize_lua_string(e.class),
-            serialize_lua_string(e.cmd),
-            e.workspace,
+            "        { class = %q, cmd = %q, workspace = %d, floating = %s, x = %d, y = %d, w = %d, h = %d },",
+            e.class, e.cmd, e.workspace,
             e.floating and "true" or "false",
             e.x, e.y, e.w, e.h
         )
@@ -154,17 +162,7 @@ local function write_session_file(entries)
     lines[#lines + 1] = "    },"
     lines[#lines + 1] = "}"
     lines[#lines + 1] = ""
-
-    local tmp = STATE_FILE .. ".tmp"
-    local f = io.open(tmp, "wb")
-    if not f then
-        os.execute("mkdir -p " .. shell_quote(STATE_DIR))
-        f = io.open(tmp, "wb")
-        if not f then return false end
-    end
-    f:write(table.concat(lines, "\n"))
-    f:close()
-    return os.rename(tmp, STATE_FILE) == true
+    return write_atomic(STATE_FILE, table.concat(lines, "\n"))
 end
 
 local function load_session_file(path)
@@ -180,20 +178,61 @@ end
 local function backup_existing_once()
     local existing = read_file(STATE_FILE)
     if not existing or #existing == 0 then return end
-    local f = io.open(PREV_FILE, "wb")
-    if f then
-        f:write(existing)
-        f:close()
-    end
+    write_atomic(PREV_FILE, existing)
 end
 
 -- ==================
--- CORE: SAVE / RESTORE
+-- TOGGLE STATE
 -- ==================
+local config_enabled = true
+local runtime_enabled = true
 local started_at = nil
-local backed_up  = false
+local backed_up = false
 local is_shutting_down = false
+local initialized = false
+local save_timer = nil
 
+local function load_toggle_file()
+    local raw = read_file(TOGGLE_FILE)
+    if not raw then return nil end
+    raw = raw:gsub("%s+", "")
+    if raw == "0" or raw == "false" or raw == "off" then return false end
+    if raw == "1" or raw == "true"  or raw == "on"  then return true end
+    return nil
+end
+
+function M.is_enabled()
+    return config_enabled and runtime_enabled
+end
+
+function M.set_enabled(on, opts)
+    opts = opts or {}
+    runtime_enabled = on == true
+    write_atomic(TOGGLE_FILE, runtime_enabled and "true\n" or "false\n")
+
+    if not M.is_enabled() and save_timer then
+        save_timer:set_enabled(false)
+    elseif M.is_enabled() then
+        M.save({ force = true, notify = false })
+    end
+
+    if opts.notify ~= false then
+        notify(
+            "Session restore: " .. (M.is_enabled() and "on" or "off"),
+            M.is_enabled() and "rgb(2ce8a2)" or "rgb(8b8b9a)",
+            2000
+        )
+    end
+    return M.is_enabled()
+end
+
+function M.toggle()
+    return M.set_enabled(not runtime_enabled, { notify = true })
+end
+
+-- ==================
+-- CORE: COLLECT / SAVE / RESTORE
+-- ==================
 function M.collect()
     local wins = hl.get_windows() or {}
     local entries = {}
@@ -228,6 +267,7 @@ end
 
 function M.save(opts)
     opts = opts or {}
+    if not M.is_enabled() and not opts.force then return 0 end
     if not opts.force then
         if is_shutting_down then return 0 end
         if started_at and (os.time() - started_at) < STARTUP_GRACE_SEC then
@@ -236,13 +276,7 @@ function M.save(opts)
     end
 
     local entries = M.collect()
-    -- Never wipe a good snapshot with an empty window list (e.g. during teardown).
-    if #entries == 0 then
-        if opts.notify then
-            notify("Session: no restorable windows to save", "rgb(f6c177)")
-        end
-        return 0
-    end
+    if #entries == 0 then return 0 end
 
     if not backed_up then
         backup_existing_once()
@@ -251,11 +285,10 @@ function M.save(opts)
 
     local ok = write_session_file(entries)
     if opts.notify then
-        if ok then
-            notify(string.format("Session saved (%d windows)", #entries), "rgb(9ccfd8)")
-        else
-            notify("Session save failed", "rgb(eb6f92)")
-        end
+        notify(
+            ok and string.format("Session saved (%d windows)", #entries) or "Session save failed",
+            ok and "rgb(9ccfd8)" or "rgb(eb6f92)"
+        )
     end
     return ok and #entries or 0
 end
@@ -271,38 +304,15 @@ local function current_class_counts()
     return counts
 end
 
-local function regex_escape(s)
-    return (s:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?\\|{}])", "\\%1"))
-end
+function M.restore(opts)
+    opts = opts or {}
+    if not M.is_enabled() and not opts.force then return 0 end
 
-function M.pending_restore_count()
-    local data = load_session_file()
-    if not data then return 0 end
-    local open_counts = current_class_counts()
-    local seen_multi = {}
-    local seen_single = {}
-    local missing = 0
-    for _, e in ipairs(data.windows) do
-        local cls = e.class
-        if MULTI_INSTANCE[cls] then
-            seen_multi[cls] = (seen_multi[cls] or 0) + 1
-            if seen_multi[cls] > (open_counts[cls] or 0) then
-                missing = missing + 1
-            end
-        else
-            if (open_counts[cls] or 0) == 0 and not seen_single[cls] then
-                seen_single[cls] = true
-                missing = missing + 1
-            end
-        end
-    end
-    return missing
-end
-
-function M.restore()
     local data = load_session_file()
     if not data or #data.windows == 0 then
-        notify("Session: nothing saved to restore", "rgb(f6c177)")
+        if opts.notify then
+            notify("Session: nothing saved to restore", "rgb(f6c177)")
+        end
         return 0
     end
 
@@ -374,21 +384,27 @@ function M.restore()
         end, { timeout = 20000, type = "oneshot" })
     end
 
-    notify(
-        string.format("Session restore: %d launched, %d already open", launched, skipped),
-        launched > 0 and "rgb(2ce8a2)" or "rgb(9ccfd8)",
-        3500
-    )
+    if opts.notify then
+        notify(
+            string.format("Session restore: %d launched, %d already open", launched, skipped),
+            launched > 0 and "rgb(2ce8a2)" or "rgb(9ccfd8)",
+            3500
+        )
+    elseif launched > 0 then
+        notify(
+            string.format("Session restored: %d window(s)", launched),
+            "rgb(2ce8a2)",
+            3500
+        )
+    end
     return launched
 end
 
 -- ==================
--- EVENT HOOKS & KEYBINDS
+-- SETUP & HOOKS
 -- ==================
-local save_timer = nil
-
 local function schedule_save()
-    if is_shutting_down then return end
+    if is_shutting_down or not M.is_enabled() then return end
     if save_timer then
         save_timer:set_timeout(DEBOUNCE_MS)
         save_timer:set_enabled(true)
@@ -399,39 +415,54 @@ local function schedule_save()
     end, { timeout = DEBOUNCE_MS, type = "oneshot" })
 end
 
-hl.on("window.open",              schedule_save)
-hl.on("window.close",             schedule_save)
-hl.on("window.move_to_workspace", schedule_save)
-hl.on("window.update_state",      schedule_save)
+function M.setup(opts)
+    opts = opts or {}
+    if opts.enabled ~= nil then
+        config_enabled = opts.enabled == true
+    end
 
-hl.on("hyprland.shutdown", function()
-    is_shutting_down = true
-    if save_timer then save_timer:set_enabled(false) end
-end)
+    local persisted = load_toggle_file()
+    if persisted ~= nil then
+        runtime_enabled = persisted
+    else
+        runtime_enabled = true
+    end
 
-hl.on("hyprland.start", function()
-    started_at = os.time()
-    hl.timer(function()
-        local missing = M.pending_restore_count()
-        if missing <= 0 then return end
-        if AUTO_RESTORE then
-            M.restore()
-        else
-            notify(
-                string.format("Session: %d saved window(s) — SUPER+SHIFT+R to restore", missing),
-                "rgb(ebbcba)",
-                7000
-            )
-        end
-    end, { timeout = STARTUP_PROMPT_MS, type = "oneshot" })
-end)
+    if initialized then return M end
+    initialized = true
 
-hl.bind("SUPER + SHIFT + S", function()
-    M.save({ force = true, notify = true })
-end, { desc = "Save Hyprland session" })
+    -- Manual save / restore binds stay available even if auto mode is toggled off.
+    hl.bind("SUPER + SHIFT + S", function()
+        M.save({ force = true, notify = true })
+    end, { desc = "Save Hyprland session" })
 
-hl.bind("SUPER + SHIFT + R", function()
-    M.restore()
-end, { desc = "Restore Hyprland session" })
+    hl.bind("SUPER + SHIFT + R", function()
+        M.restore({ force = true, notify = true })
+    end, { desc = "Restore Hyprland session" })
+
+    if not config_enabled then return M end
+
+    hl.on("window.open",              schedule_save)
+    hl.on("window.close",             schedule_save)
+    hl.on("window.move_to_workspace", schedule_save)
+    hl.on("window.update_state",      schedule_save)
+
+    hl.on("hyprland.shutdown", function()
+        is_shutting_down = true
+        if save_timer then save_timer:set_enabled(false) end
+    end)
+
+    hl.on("hyprland.start", function()
+        started_at = os.time()
+        if not M.is_enabled() then return end
+        hl.timer(function()
+            if M.is_enabled() then
+                M.restore()
+            end
+        end, { timeout = STARTUP_DELAY_MS, type = "oneshot" })
+    end)
+
+    return M
+end
 
 return M
