@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "codemode": {
+      "args": [
+        "run",
+        "/home/polynux/dev/codemode-mcp/src/index.ts"
+      ],
+      "command": "/usr/bin/bun",
+      "disabled": false
+    },
+    "codegraph": {
+      "command": "/home/polynux/.local/bin/codegraph",
+      "args": [
+        "serve",
+        "--mcp",
+        "--no-telemetry"
+      ],
+      "disabled": false
+    }
+  }
+}
