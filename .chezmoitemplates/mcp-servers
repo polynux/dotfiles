@@ -1,0 +1,23 @@
+{{- /* MCP servers whose command exists on this host. Input: dict "flavor" ("omp"|"gemini"), "home". */ -}}
+{{- $home := .home -}}
+{{- $s := dict -}}
+{{- if and (eq .flavor "omp") (lookPath "executor") -}}
+{{-   $_ := set $s "executor" (dict "type" "stdio" "command" "executor" "args" (list "mcp")) -}}
+{{- end -}}
+{{- $bun := lookPath "bun" -}}
+{{- if and (not $bun) (stat (joinPath $home ".bun/bin/bun")) }}{{ $bun = joinPath $home ".bun/bin/bun" }}{{ end -}}
+{{- $cm := joinPath $home "dev/codemode-mcp/src/index.ts" -}}
+{{- if and $bun (stat $cm) -}}
+{{-   $c := dict "command" $bun "args" (list "run" $cm) -}}
+{{-   if eq .flavor "omp" }}{{ $_ := set $c "type" "stdio" }}{{ $_ := set $c "timeout" 120000 }}{{ else }}{{ $_ := set $c "disabled" false }}{{ end -}}
+{{-   $_ := set $s "codemode" $c -}}
+{{- end -}}
+{{- $cg := joinPath $home ".local/bin/codegraph" -}}
+{{- if stat $cg -}}
+{{-   $g := dict "command" $cg "args" (list "serve" "--mcp" "--no-telemetry") -}}
+{{-   if eq .flavor "omp" }}{{ $_ := set $g "type" "stdio" }}{{ else }}{{ $_ := set $g "disabled" false }}{{ end -}}
+{{-   $_ := set $s "codegraph" $g -}}
+{{- end -}}
+{{- $doc := dict "mcpServers" $s -}}
+{{- if eq .flavor "omp" }}{{ $_ := set $doc "$schema" "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json" }}{{ end -}}
+{{ toPrettyJson "  " $doc }}
