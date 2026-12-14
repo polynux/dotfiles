@@ -134,6 +134,14 @@
     }
   },
   "mcp": {
+    "servers": {
+      "codegraph": {
+        "type": "local",
+        "command": ["/home/polynux/.local/bin/codegraph", "serve", "--mcp", "--no-telemetry"],
+        "disabled": false,
+        "codemode": false
+      }
+    },
     "godot-ai": {
       "type": "local",
       "command": [
@@ -257,6 +265,11 @@
         "WAMCP_SCOPES": "read,analytics,media"
       },
       "timeout": 120000
+    },
+    "orbit": {
+      "type": "remote",
+      "url": "https://orbit.local/mcp",
+      "enabled": true
     }
   }
 }
