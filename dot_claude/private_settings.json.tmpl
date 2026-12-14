@@ -24,7 +24,21 @@
         ]
       }
     ]
+{{- if lookPath "codegraph" }},
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "codegraph prompt-hook" }
+        ]
+      }
+    ]
+{{- end }}
   },
+{{- if lookPath "codegraph" }}
+  "permissions": {
+    "allow": ["mcp__codegraph__*"]
+  },
+{{- end }}
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark"
 }
