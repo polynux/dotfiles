@@ -31,7 +31,7 @@ Push judgement into code that runs: a deterministic check beats a rule an agent 
 
 ## Delegating
 
-Before you start another agent (a T3 thread, `delegate_task`, a subagent, a council review), load the `delegation` skill: it picks the model, effort and limit checks. Every code change, delegated or your own, gets a council review with the `council` skill before it's merged or pushed.
+When I name another AI model, or before you start another agent (a T3 thread, `delegate_task`, a subagent, a council review), load the `delegation` skill: it picks the model, the T3 Code tool and provider, the effort and the limit checks. Every code change, delegated or your own, gets a council review with the `council` skill before it's merged or pushed.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph

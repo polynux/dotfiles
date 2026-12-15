@@ -1,6 +1,6 @@
 ---
 name: delegation
-description: Use before you start another agent — a T3 thread, delegate_task, a subagent, a council review — to pick its model, reasoning effort and limit checks, and for the rules on briefs, verification and waiting.
+description: Delegating to other AI models (Muse, DeepSeek, Gemini or Neon, Codex or GPT, Opus, Haiku, Sonnet) through T3 Code's MCP tools. Use whenever I name another model, or before you start any other agent, thread or council review: it picks the model, provider instance, reasoning effort and limit checks.
 ---
 
 # Delegation
@@ -8,6 +8,8 @@ description: Use before you start another agent — a T3 thread, delegate_task, 
 ## Model budget
 
 When you launch a T3 thread, delegate a task, or start any other agent, pick its model by the kind of work. Don't let it inherit your own model.
+
+Launch through T3 Code's MCP tools: call `orchestrator_capabilities` once per thread, then `delegate_task` with the provider instance from the table and the effort from "Reasoning effort". Use `t3_thread_launch` only when I ask for a new thread. Your native subagent tool fits only a child on your own provider and model with no settings beyond yours.
 
 | Work | Model | Provider instance |
 |---|---|---|
@@ -36,7 +38,7 @@ When a limit blocks a model: for code, fall back from Opus to Muse (multi-file) 
 
 ## Reasoning effort
 
-Set it explicitly in `modelSelection.options` (user decision, 2026-10-30):
+Set it explicitly, in `target.options` for `delegate_task` or `modelSelection.options` for `t3_thread_launch` (user decision, 2026-10-30):
 
 - `claude-opus-5-5`: `{"effort":"high"}`; `{"effort":"xhigh"}` for hard debugging or design-heavy work.
 - `gemini-4-neon` (Antigravity): `{"thought_level":"medium"}`.
