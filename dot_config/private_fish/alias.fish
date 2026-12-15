@@ -50,3 +50,5 @@ abbr cl clear
 # multiplexer
 alias ta="tmux a"
 alias tm="tmux"
+
+alias cd="z"

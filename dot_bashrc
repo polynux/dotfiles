@@ -1,3 +1,22 @@
+export BASH_ENV="$HOME/.bash_env"
+# Android SDK — must stay above the interactive guard so bash -c (harness) sees it
+if [ -d "$HOME/Android/Sdk" ]; then
+  export ANDROID_HOME="$HOME/Android/Sdk"
+  export ANDROID_SDK_ROOT="$HOME/Android/Sdk"
+  case ":$PATH:" in
+    *":$ANDROID_HOME/platform-tools:"*) ;;
+    *) PATH="$ANDROID_HOME/platform-tools:$PATH" ;;
+  esac
+  case ":$PATH:" in
+    *":$ANDROID_HOME/emulator:"*) ;;
+    *) PATH="$ANDROID_HOME/emulator:$PATH" ;;
+  esac
+  case ":$PATH:" in
+    *":$ANDROID_HOME/cmdline-tools/latest/bin:"*) ;;
+    *) PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH" ;;
+  esac
+fi
+
 # ~/.bashrc: executed by bash(1) for non-login shells.
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
@@ -121,3 +140,18 @@ export DISPLAY=$(cat /etc/resolv.conf | grep nameserver | awk '{print $2; exit;}
 export PULSE_SERVER=tcp:$(cat /etc/resolv.conf | grep nameserver | awk '{print $2; exit;}') #GWSL
 
 PATH=~/.console-ninja/.bin:$PATH
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig:$PKG_CONFIG_PATH"
+export YDOTOOL_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/.ydotool_socket"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/polynux/.local/bin:$PATH"
+
+# Rust toolchain (rustup), where installed
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+# headless virtual display (:99) for agent computer use, where one runs (msi)
+if [ -z "${DISPLAY:-}" ] && [ -S /tmp/.X11-unix/X99 ]; then
+  export DISPLAY=:99
+  export XDG_SESSION_TYPE=x11
+fi

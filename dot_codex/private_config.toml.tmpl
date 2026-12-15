@@ -1,5 +1,6 @@
 model_provider = "cliproxyapi"
-model = "gpt-5.5"
+model = "{{ if eq .chezmoi.hostname "msi" }}gpt-6-luna{{ else }}gpt-6-sol{{ end }}"
+model_reasoning_effort = "medium"
 
 [model_providers.cliproxyapi]
 name = "cliproxyapi"

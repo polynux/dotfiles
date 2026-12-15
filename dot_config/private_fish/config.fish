@@ -6,10 +6,11 @@ if status is-interactive
 
     fish_add_path "$HOME/.local/share/pnpm"
     fish_add_path "$HOME/.local/bin"
-    fish_add_path $HOME/.cargo/bin
-    fish_add_path $HOME/.config/emacs/bin
+    fish_add_path "$HOME/.cargo/bin"
+    fish_add_path "$HOME/.config/emacs/bin"
     fish_add_path "$HOME/.local/share/bob/nvim-bin"
     fish_add_path "$HOME/.go/bin"
+    fish_add_path "$HOME/.bun/bin"
 
     if test -z $ASDF_DATA_DIR
         set _asdf_shims "$HOME/.asdf/shims"
@@ -90,3 +91,7 @@ if not string match -q -- $PNPM_HOME $PATH
   set -gx PATH "$PNPM_HOME" $PATH
 end
 # pnpm end
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/polynux/.local/bin" $PATH

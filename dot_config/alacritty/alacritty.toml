@@ -37,10 +37,10 @@ TERM = "xterm-256color"
 bindings = [
   { key = "C",       mods = "Control|Shift", action = "Copy"  },
   { key = "V",       mods = "Control|Shift", action = "Paste" },
-  { key = "V",       mods = "Control",       action = "Paste" },
+  # { key = "V",       mods = "Control",       action = "Paste" },
   # Keeps Neovim's CTRL-V (blockwise visual) reachable: sends a literal ^V, which
   # Vim/Neovim read as CTRL-V, so Hex's Ctrl+V paste does not steal it.
-  { key = "Q",       mods = "Control",       chars = "\u0016" },
+  # { key = "Q",       mods = "Control",       chars = "\u0016" },
   { key = "N",       mods = "Control|Shift", action = "SpawnNewInstance" },
   { key = "Equals",  mods = "Control|Shift", action = "IncreaseFontSize" },
   { key = "Minus",   mods = "Control",       action = "DecreaseFontSize" },

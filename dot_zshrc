@@ -31,12 +31,12 @@ export PATH="$PNPM_HOME:$PATH"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-#set PATH so it includes Android-Sdk if it exists
-if [ -d "$HOME/Android-Sdk" ] ; then
-    ANDROID_HOME="$HOME/Android-Sdk" #location same as step 3
+# Android SDK — user-local (see .zshenv / fish conf.d, kept here for interactive zsh too)
+if [ -d "$HOME/Android/Sdk" ] ; then
+    export ANDROID_HOME="$HOME/Android/Sdk"
+    export ANDROID_SDK_ROOT="$HOME/Android/Sdk"
     PATH="$ANDROID_HOME/emulator:$PATH"
-    PATH="$ANDROID_HOME/cmdline-tools/7.0:$PATH"
-    PATH="$ANDROID_HOME/cmdline-tools/7.0/bin:$PATH"
+    PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
     PATH="$ANDROID_HOME/platform-tools:$PATH"
 fi
 
@@ -86,3 +86,17 @@ source "$HOME/.asdf/asdf.sh"
 eval "$(oh-my-posh init zsh --config ~/.config/omp/config.omp.toml)"
 
 if [ -e /home/guillaume/.nix-profile/etc/profile.d/nix.sh ]; then . /home/guillaume/.nix-profile/etc/profile.d/nix.sh; fi # added by Nix installer
+export YDOTOOL_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/.ydotool_socket"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/polynux/.local/bin:$PATH"
+
+# opencode, where installed with its own script (msi)
+[ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"
+
+# headless virtual display (:99) for agent computer use, where one runs (msi)
+if [ -z "${DISPLAY:-}" ] && [ -S /tmp/.X11-unix/X99 ]; then
+  export DISPLAY=:99
+  export XDG_SESSION_TYPE=x11
+fi

@@ -152,7 +152,7 @@ static const Key keys[] = {
 
     { MODKEY,                           XK_r,       spawn,          SHCMD("rofi -show drun") },
     { MODKEY,                           XK_Return,  spawn,            SHCMD("wezterm")},
-    { MODKEY,                           XK_b,  spawn,            SHCMD("waterfox-g")},
+    { MODKEY,                           XK_b,  spawn,            SHCMD("vivaldi")},
     { MODKEY,                           XK_x,  spawn,            SHCMD("archlinux-logout")},
     { MODKEY,                           XK_v,  spawn,            SHCMD("copyq menu")},
 
@@ -160,7 +160,6 @@ static const Key keys[] = {
     { MODKEY|ShiftMask,                 XK_b,       togglebar,      {0} },
     { MODKEY|ControlMask,               XK_t,       togglegaps,     {0} },
     { MODKEY|ShiftMask,                 XK_space,   togglefloating, {0} },
-    { MODKEY,                           XK_t,       togglefloating, {0} },
     { MODKEY,                           XK_f,       togglefullscr,  {0} },
 
     { MODKEY|ControlMask,               XK_w,       tabmode,        { -1 } },
@@ -240,15 +239,23 @@ static const Key keys[] = {
     { MODKEY,                           XK_e,       hidewin,        {0} },
     { MODKEY|ShiftMask,                 XK_e,       restorewin,     {0} },
 
-    TAGKEYS(                            XK_ampersand,                       0)
+    TAGKEYS(                            XK_1,                       0)
     TAGKEYS(                            XK_eacute,                       1)
+    TAGKEYS(                            XK_2,                       1)
     TAGKEYS(                            XK_quotedbl,                       2)
+    TAGKEYS(                            XK_3,                       2)
     TAGKEYS(                            XK_apostrophe,                       3)
+    TAGKEYS(                            XK_4,                       3)
     TAGKEYS(                            XK_parenleft,                       4)
+    TAGKEYS(                            XK_5,                       4)
     TAGKEYS(                            XK_minus,                       5)
+    TAGKEYS(                            XK_6,                       5)
     TAGKEYS(                            XK_egrave,                       6)
+    TAGKEYS(                            XK_7,                       6)
     TAGKEYS(                            XK_underscore,                       7)
+    TAGKEYS(                            XK_8,                       7)
     TAGKEYS(                            XK_ccedilla,                       8)
+    TAGKEYS(                            XK_9,                       8)
 };
 
 /* button definitions */

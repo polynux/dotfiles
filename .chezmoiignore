@@ -16,3 +16,5 @@ battery.lua
 .config/variety/history.txt
 .config/agents-private/**
 .config/codemode-mcp/**
+.config/chadwm/chadwm/*.o
+.config/chadwm/chadwm/dwm

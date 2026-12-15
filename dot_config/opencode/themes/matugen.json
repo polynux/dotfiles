@@ -5,6 +5,7 @@
     "on_primary": "#191724",
     "secondary": "#9ccfd8",
     "on_secondary": "#191724",
+    "tertiary": "#31748f",
     "surface": "#191724",
     "on_surface": "#e0def4",
     "surface_variant": "#26233a",
@@ -14,7 +15,7 @@
     "error": "#eb6f92",
     "on_error": "#191724",
     "outline": "#656278",
-    "outline_variant": "#42404e"
+    "outline_variant": "#403d52"
   },
   "theme": {
     "primary": {
@@ -34,8 +35,8 @@
       "light": "error"
     },
     "warning": {
-      "dark": "secondary",
-      "light": "secondary"
+      "dark": "tertiary",
+      "light": "tertiary"
     },
     "success": {
       "dark": "secondary",
