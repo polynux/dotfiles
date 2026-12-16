@@ -28,7 +28,6 @@ Push judgement into code that runs: a deterministic check beats a rule an agent 
 - When you replace an API or pattern, delete the old one in the same change so no agent copies it later.
 - Test behaviour at the seams: integration, end-to-end and golden tests before mock-heavy unit tests. Use property-based tests or fuzzing for parsers, encoders and other wide input spaces, and differential tests (old vs new) for rewrites and optimisations. Watch each new test fail without the fix before trusting it.
 - Each project gets one tight command that runs format, lint, typecheck and tests. If it has none, propose one.
-- When you add or change a rule, skill or prompt, eval it: run the matching tasks of `~/dev/agent-bench` before and after, and keep the change only if the score holds or improves.
 
 ## Delegating
 
