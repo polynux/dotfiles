@@ -39,6 +39,12 @@
     "allow": ["mcp__codegraph__*"]
   },
 {{- end }}
+  "disableClaudeAiConnectors": true,
+  "deniedMcpServers": [
+    { "serverName": "executor" },
+    { "serverName": "godot-ai" },
+    { "serverName": "claude-artifacts" }
+  ],
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark"
 }
