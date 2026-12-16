@@ -16,6 +16,7 @@
 - Check UI changes in the real running app with the browser or preview tools. If you couldn't look at it, say so.
 - User-facing strings, issues and messages to clients are in French unless I say otherwise.
 - When I name a machine or you need SSH, read `~/.config/agents-private/inventory.md` for hosts and keys. It is private: never copy it into a repo, chezmoi, or a brief for an outside service.
+- Chain tool work in one codemode `execute` program when the `mcp__codemode__execute` tool is listed (load it by name with tool search): several commands in a row, output to filter or reshape, commands on a server over SSH, background jobs (`tools.jobs`), or calls across MCP servers. Return only the trimmed result. A single short command stays in Bash.
 
 ## Engineering rules
 
