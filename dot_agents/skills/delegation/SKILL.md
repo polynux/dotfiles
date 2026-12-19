@@ -15,7 +15,9 @@ Launch through T3 Code's MCP tools: call `orchestrator_capabilities` once per th
 |---|---|---|
 | Writing code: features, bug fixes, refactors, tests (user decision, 2026-12-09) | `claude-opus-5-5` | `claudeAgent` |
 | Optimisation: performance work driven by measurements (user decision, 2026-12-09) | `gemini-4-neon` | `antigravity`, after its limit check |
-| Everything else: research, analysis, data synthesis, UI checks, verification, and the council | `opencode-go/muse-spark-1.3-contributor` for multi-file, browser and CLI-heavy work; `opencode-go/deepseek-v4.1-flash` for quick, focused work | `acpRegistry_omp` (OMP harness, not the `opencode` instance) |
+| Everything else: research, analysis, data synthesis, UI checks, verification | `opencode-go/muse-spark-1.3-contributor` for multi-file, browser and CLI-heavy work; `opencode-go/deepseek-v4.1-flash` for quick, focused work | `acpRegistry_omp` (OMP harness, not the `opencode` instance) |
+
+The council reviews with `opencode-go/muse-ember-1.1` and `opencode-go/deepseek-v4.1-flash` on `acpRegistry_omp` (user decision, 2026-12-20); the `council` skill holds its targets.
 
 What to expect from each:
 
@@ -43,6 +45,7 @@ Set it explicitly, in `target.options` for `delegate_task` or `modelSelection.op
 - `claude-opus-5-5`: `{"effort":"high"}`; `{"effort":"xhigh"}` for hard debugging or design-heavy work.
 - `gemini-4-neon` (Antigravity): `{"thought_level":"medium"}`.
 - `opencode-go/muse-spark-1.3-contributor` (OMP): `{"thinking":"xhigh"}`.
+- `opencode-go/muse-ember-1.1` (OMP): `{"thinking":"xhigh"}`.
 - `opencode-go/deepseek-v4.1-flash` (OMP): `{"thinking":"high"}`.
 - `claude-haiku-5-5`, when asked for: `{"effort":"high"}` by default, `{"effort":"xhigh"}` for multi-step, debugging or investigation work.
 

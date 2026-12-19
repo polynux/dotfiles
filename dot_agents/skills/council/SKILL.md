@@ -16,13 +16,13 @@ recommendation instead of findings.
 
 ## Members
 
-Muse and DeepSeek always; Gemini only when the user asks for it (user decision, 2026-12-09), and then
+Muse Ember and DeepSeek always (Muse Ember 1.1 replaced Muse Spark 1.3: user decision, 2026-12-20); Gemini only when the user asks for it (user decision, 2026-12-09), and then
 only if its limit check in the global instructions ("Checking limits") passes. Launch them in parallel, one `delegate_task` each, with
 `role: "review"`, `mode: "async"` and these exact targets:
 
 | Member | `providerInstanceId` | `model` | `options` |
 |---|---|---|---|
-| Muse | `acpRegistry_omp` | `opencode-go/muse-spark-1.3-contributor` | `{"thinking":"xhigh"}` |
+| Muse Ember | `acpRegistry_omp` | `opencode-go/muse-ember-1.1` | `{"thinking":"xhigh"}` |
 | DeepSeek | `acpRegistry_omp` | `opencode-go/deepseek-v4.1-flash` | `{"thinking":"high"}` |
 | Gemini (when asked) | `antigravity` | `gemini-4-neon` | `{"thought_level":"medium"}` |
 
@@ -131,7 +131,7 @@ Rounds: 2
 
 | Member | Round 1 | Round 2 |
 | --- | --- | --- |
-| Muse Spark 1.3 | 7/10 | 9/10 |
+| Muse Ember 1.1 | 7/10 | 9/10 |
 | DeepSeek V4.1 Flash | 8/10 | 10/10 |
 | Gemini 4 Neon | 7/10 | 9/10 |
 ```
