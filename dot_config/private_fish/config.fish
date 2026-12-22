@@ -26,7 +26,7 @@ if status is-interactive
     set -gx EDITOR nvim
 
     bind \cH backward-kill-word
-    bind [3\;5~ kill-word
+    bind ctrl-delete kill-word
 
     bind \cn nvims
 
