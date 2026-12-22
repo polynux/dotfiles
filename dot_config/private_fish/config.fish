@@ -11,6 +11,7 @@ if status is-interactive
     fish_add_path "$HOME/.local/share/bob/nvim-bin"
     fish_add_path "$HOME/.go/bin"
     fish_add_path "$HOME/.bun/bin"
+    fish_add_path "$HOME/.blood/bin"
 
     if test -z $ASDF_DATA_DIR
         set _asdf_shims "$HOME/.asdf/shims"
