@@ -1,6 +1,6 @@
 ---
 name: delegation
-description: Delegating to other AI models (Muse, DeepSeek, Gemini or Neon, Codex or GPT, Opus, Haiku, Sonnet) through T3 Code's MCP tools. Use whenever I name another model, or before you start any other agent, thread or council review: it picks the model, provider instance, reasoning effort and limit checks.
+description: Delegating to other AI models (Muse, DeepSeek, Gemini or Neon, Codex or GPT, Opus, Haiku) through T3 Code's MCP tools. Use whenever I name another model, or before you start any other agent, thread or council review: it picks the model, provider instance, reasoning effort and limit checks.
 ---
 
 # Delegation
@@ -25,14 +25,14 @@ What to expect from each:
 - **Neon** scored best in the 2026-11-23 benchmark (8.92 vs DeepSeek's 8.47), but its quota runs out.
 - **DeepSeek** is correct and quick but uneven on edge cases (it sometimes rejects valid input), so ask for tests of the edge cases.
 
-**Only when the user asks for them:** `gpt-6-luna` (`codex`), `claude-haiku-5-5` and `claude-sonnet-5-5` (`claudeAgent`), and Gemini for anything but optimisation. `opencode-go/mimo-v2.6-flash` and `glm-5.3-flash` stay out.
+**Only when the user asks for them:** `gpt-6-luna` (`codex`), `claude-haiku-5-5` (`claudeAgent`), and Gemini for anything but optimisation. `opencode-go/mimo-v2.6-flash` and `glm-5.3-flash` stay out.
 
 ## Checking limits
 
 Check right before launching:
 
 - **Gemini (Antigravity)**, before every launch: `agy usage --json | jq -r '.command.data.groups[] | select(.name=="Gemini Models") | .buckets[] | "\(.id) \(.remaining_fraction)"'`. Launch only with `gemini-weekly` ≥ 0.5 and `gemini-5h` ≥ 0.3 remaining.
-- **Claude**, before launching Opus children in parallel, or Haiku or Sonnet: `claude -p "/usage"` prints "Current session: N% used" and "Current week (all models): N% used". Keep the session under 70% and the week under 80%, so your own run isn't cut off.
+- **Claude**, before launching Opus children in parallel, or Haiku: `claude -p "/usage"` prints "Current session: N% used" and "Current week (all models): N% used". Keep the session under 70% and the week under 80%, so your own run isn't cut off.
 - **Codex**, when asked for: the newest session log holds the last snapshot: `jq -r 'select(.payload.rate_limits?) | .payload.rate_limits.primary.used_percent' "$(ls -t ~/.codex/sessions/*/*/*/*.jsonl | head -1)" | tail -1` (Go plan, 30-day window). Keep it under 80%.
 
 When a limit blocks a model: for code, fall back from Opus to DeepSeek; for optimisation, from Neon to Opus. Say so in one line. If the user named the model, ask before switching.
