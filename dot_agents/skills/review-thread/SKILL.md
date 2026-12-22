@@ -9,8 +9,8 @@ description: Use when the user gives a T3 thread id or link and asks you to look
 
 - `t3_thread_read` the thread. For a thread on another machine, pass that
   machine's `environmentId` from `t3_environment_links`.
-- For a long thread (over ~200 messages), delegate the read to Muse or DeepSeek
-  (the global model budget's analysis models), asking for the section 2 fields, and check its
+- For a long thread (over ~200 messages), delegate the read to DeepSeek
+  (the global model budget's analysis model), asking for the section 2 fields, and check its
   claims in section 3.
 
 ## 2. Extract
