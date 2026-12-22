@@ -8,7 +8,6 @@
 {{- end }},
     "CLAUDE_CODE_DISABLE_ARTIFACT": "1"
   },
-{{- if eq .chezmoi.hostname "arco-b550" }}
   "model": "opus",
   "modelSettings": {
     "claude-haiku-5-5": { "autoCompactWindow": "auto" },
@@ -22,7 +21,6 @@
     "claude-opus-4-8": { "autoCompactWindow": 1000000 },
     "claude-opus-4-7": { "autoCompactWindow": 1000000 }
   },
-{{- end }}
   "hooks": {
     "PreToolUse": [
       {
