@@ -1,11 +1,11 @@
 {
   "env": {
 {{- if eq .chezmoi.hostname "arco-b550" }}
-    "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/_.local.pem"
-{{- else }}
+    "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/_.local.pem",
+{{- else if ne .chezmoi.hostname "builder" }}
     "ANTHROPIC_BASE_URL": "http://10.0.10.130:8317",
-    "ANTHROPIC_AUTH_TOKEN": "{{ .cliproxyClaudeKey }}"
-{{- end }},
+    "ANTHROPIC_AUTH_TOKEN": "{{ .cliproxyClaudeKey }}",
+{{- end }}
     "CLAUDE_CODE_DISABLE_ARTIFACT": "1"
   },
   "model": "opus",
