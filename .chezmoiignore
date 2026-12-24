@@ -28,6 +28,8 @@ battery.lua
 {{ if eq .chezmoi.hostname "builder" }}
 # Headless build container: agent rules, skills, hooks, Claude settings and git identity only.
 *
+.config/**
+.tmux/**
 !.agents
 !.claude
 !.gitconfig
