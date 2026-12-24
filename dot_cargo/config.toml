@@ -1,0 +1,9 @@
+# Shared Rust build cache: every project and worktree reuses compiled dependencies.
+# Server: ~/.config/systemd/user/sccache.service (low priority). Stats: sccache --show-stats.
+# One build without it: RUSTC_WRAPPER= cargo build
+[build]
+rustc-wrapper = "/home/polynux/.local/bin/rustc-cache"
+
+[env]
+# Compile with plain rustc when the server stops answering mid-build.
+SCCACHE_IGNORE_SERVER_IO_ERROR = "1"

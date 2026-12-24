@@ -1,0 +1,8 @@
+#!/bin/bash
+# cargo's rustc-wrapper: use sccache when its service answers, plain rustc otherwise.
+# sccache alone fails without network (sandboxes) and starts its own normal-priority server
+# when sccache.service is down.
+if { : <>/dev/tcp/127.0.0.1/4226; } 2>/dev/null; then
+  exec "$HOME/.cargo/bin/sccache" "$@"
+fi
+exec "$@"

@@ -18,3 +18,10 @@ battery.lua
 .config/codemode-mcp/**
 .config/chadwm/chadwm/*.o
 .config/chadwm/chadwm/dwm
+{{ if ne .chezmoi.hostname "arco-b550" }}
+# Shared Rust build cache: cargo fails on a machine without the wrapper script and sccache.
+.cargo/config.toml
+.local/bin/rustc-cache
+.config/systemd/user/sccache.service
+.config/systemd/user/default.target.wants/sccache.service
+{{ end }}

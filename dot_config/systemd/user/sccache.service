@@ -1,0 +1,19 @@
+[Unit]
+Description=sccache server (shared Rust build cache)
+Documentation=https://github.com/mozilla/sccache
+
+# The server runs rustc itself, so callers' nice/ionice/chrt (buildgate.sh, heavy.sh) do not
+# reach the compilers. The low priority has to be set here.
+[Service]
+ExecStart=%h/.cargo/bin/sccache
+Environment=SCCACHE_START_SERVER=1 SCCACHE_NO_DAEMON=1 SCCACHE_IDLE_TIMEOUT=0 SCCACHE_CACHE_SIZE=15G
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+# A killed rustc must not take the server down.
+OOMPolicy=continue
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
