@@ -1,8 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // AGENTS.md here (codegraph section, recreated by `codegraph upgrade`) stops opencode's
-  // fallback to ~/.claude/CLAUDE.md, so load the global rules explicitly.
-  "instructions": ["~/.claude/CLAUDE.md"],
   "permission": {
     "webfetch": "allow",
     "websearch": "allow",

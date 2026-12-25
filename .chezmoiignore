@@ -26,13 +26,10 @@ battery.lua
 .config/systemd/user/default.target.wants/sccache.service
 {{ end }}
 {{ if eq .chezmoi.hostname "builder" }}
-# Headless build container: agent rules, skills, hooks, Claude settings and git identity only.
+# Headless build container: Claude settings and git identity only.
 *
 .config/**
 .tmux/**
-!.agents
 !.claude
 !.gitconfig
-!ai-skills-symlinks.sh
-.claude/skills/blood
 {{ end }}
