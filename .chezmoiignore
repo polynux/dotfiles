@@ -33,3 +33,17 @@ battery.lua
 !.claude
 !.gitconfig
 {{ end }}
+{{ if eq .chezmoi.hostname "msi" }}
+# Server without a desktop: shells, git, tmux and agent settings only.
+.config/**
+!.config
+!.config/omp
+!.config/omp/**
+!.config/opencode
+!.config/opencode/**
+!.config/scripts
+!.config/scripts/**
+.gemini
+.gemini/**
+install-packages.sh
+{{ end }}
